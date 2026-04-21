@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1042095999274",
+    "project_id": "iasurveillance",
+    "storage_bucket": "iasurveillance.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1042095999274:android:212cc9d45e578df5c7b653",
+        "android_client_info": {
+          "package_name": "com.example.ias"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBgeEVh4A4xGzxIpgDVVdYJ1Kr5XIkPCFQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
