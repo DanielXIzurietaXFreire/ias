@@ -1,14 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_core/firebase_core.dart'; // 🔥 IMPORTANTE
-import 'firebase_options.dart'; // 🔥 IMPORTANTE
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
+import 'services/notification_service.dart';
 import 'screens/splash_screen.dart';
 
+// Llave global para navegación desde notificaciones
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
 void main() async {
-  WidgetsFlutterBinding.ensureInitialized(); // 🔥 OBLIGATORIO
+  WidgetsFlutterBinding.ensureInitialized();
 
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
+  // Inicializar notificaciones con la llave de navegación
+  await NotificationService.initialize(navigatorKey);
 
   runApp(const AISurveillanceApp());
 }
@@ -20,6 +27,7 @@ class AISurveillanceApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'AI Surveillance',
+      navigatorKey: navigatorKey, // IMPORTANTE
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         primaryColor: const Color(0xFFD32F2F),

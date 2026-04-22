@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import '../models/user.dart';
 
 class AuthService {
@@ -25,6 +26,10 @@ class AuthService {
 
       final user = UserModel.fromMap(uid, doc.data() as Map<String, dynamic>);
       currentUser = user;
+
+      // 🔥 Lógica de guardado automático de Token FCM
+      await _checkAndUpdateFCMToken(uid, user.fcmToken);
+
       return user;
     } on FirebaseAuthException catch (e) {
       if (e.code == 'user-not-found') {
@@ -36,12 +41,32 @@ class AuthService {
     }
   }
 
+  // Función privada para gestionar el token de forma automática
+  static Future<void> _checkAndUpdateFCMToken(String uid, String? existingToken) async {
+    try {
+      // Solo actuar si el campo fcmToken está vacío o es nulo
+      if (existingToken == null || existingToken.isEmpty) {
+        String? newToken = await FirebaseMessaging.instance.getToken();
+        
+        if (newToken != null && newToken.isNotEmpty) {
+          await _firestore.collection('Users').doc(uid).update({
+            'fcmToken': newToken,
+          });
+          print('✅ Token FCM guardado automáticamente en el perfil.');
+        }
+      } else {
+        print('ℹ️ El usuario ya tiene un Token FCM registrado. Función omitida.');
+      }
+    } catch (e) {
+      print('⚠️ Error al gestionar el Token FCM: $e');
+    }
+  }
+
   static Future<void> logout() async {
     await _auth.signOut();
     currentUser = null;
   }
 
-  // Obtener nombre de usuario por UID
   static Future<String> getUserNameByUid(String uid) async {
     try {
       DocumentSnapshot doc = await _firestore.collection('Users').doc(uid).get();
@@ -55,7 +80,6 @@ class AuthService {
     }
   }
 
-  /// Crea un nuevo usuario
   static Future<void> registerUserByAdmin({
     required String email,
     required String name,
@@ -84,6 +108,7 @@ class AuthService {
           'email': email,
           'name': name,
           'role': 'user',
+          'fcmToken': '', // Iniciamos con campo vacío
           'createdAt': FieldValue.serverTimestamp(),
         });
 
@@ -112,15 +137,8 @@ class AuthService {
     });
   }
 
-  /// ELIMINA USUARIO DE FIRESTORE Y AUTHENTICATION
-  /// Nota: Debido a las limitaciones de seguridad de Firebase Client SDK, 
-  /// eliminar a otro usuario de Authentication requiere Cloud Functions o Admin SDK.
-  /// Implementamos el borrado de Firestore aquí.
   static Future<void> deleteUser(String uid) async {
     await _firestore.collection('Users').doc(uid).delete();
-    
-    // El borrado de Auth desde el cliente solo funciona para el usuario actual.
-    // Para borrar otros usuarios se DEBE usar una Cloud Function o Firebase Admin SDK.
   }
 
   static Future<bool> changePassword(String currentPassword, String newPassword) async {
